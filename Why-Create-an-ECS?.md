@@ -1,16 +1,22 @@
 There are two motivations for making Bones ECS:
 
-### 1. Rollback Networking Support ( Snapshot/Restore & Determinism )
+## Rollback Networking Support ( Snapshot/Restore & Determinism )
 
 For Bones games we've decided to go with a rollback networking solution, currently powered by [GGRS]. There are two major features you need to make rollback networking work: **snapshot/restore** and **deterministic gameplay**. Both of these features present challenges in Bevy.
 
 [GGRS]: https://github.com/gschup/ggrs
 
-#### Snapshot/Restore
+### Snapshot/Restore
 
 Snapshot/Restore in bevy can work, but it is also impossible to snapshot several different aspects of Bevy. You must individually register all of the resources and components that you want to be able to snapshot, and you must also avoid anything that uses local system state, such as event readers.
 
-#### Determinism
+#### How Bones ECS Helps
+
+Everything in Bones ECS can be trivially snapshot/restored by simply `.clone()`-ing the `World`. If it can't be cloned, it can't go in the world, which makes it trivial to ensure that everything we do is compatible with snapshotting.
+
+For things that don't change across the game execution, we can avoid costly `.clone()`-ing by wrapping the types in an `Arc` ( atomic ref-count ), which means the data itself doesn't get cloned, just the reference to it.
+
+### Determinism
 
 The Bevy ECS is primarily designed for performance, not determinism, though this may improve over time. Currently the major cause of non-determinism is the query iteration order.
 
@@ -20,7 +26,13 @@ Every time we miss a potential determinism issue, it creates a networking sync b
 
 This also makes things more difficult for new contributors. It's actually already happened that new contributors have added features that work totally fine in local play, but either depended on features that don't support snapshot/restore in Bevy or somehow added non-determinism which was only discovered after merge.
 
-## 2. Modding/Scripting Support
+#### How Bones ECS Helps
+
+Bones ECS is deterministic by default. Internally it's extremely simple and always iterates deterministically.
+
+It's worth noting that Bones ECS also doesn't have multi-threading. Multi-threading is inherently non-deterministic, though there are still times that it could be leveraged without producing non-determinstic simulation results. Multi-threading is something our simple games probably will not need for performance, but the possibility has been left open for multi-threading in Bones, and it would not be a very difficult feature to add if we needed it.
+
+## Modding/Scripting Support
 
 ### Previous Attempt: `bevy_mod_js_scripting`
 
